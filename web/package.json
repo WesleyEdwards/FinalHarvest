@@ -1,0 +1,29 @@
+{
+  "name": "final-harvest-web",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "generate-sdk": "curl \"http://localhost:8086/meta/docs/sdk.ts?erasable=true&comments=false\" > ./src/api.ts",
+    "deploy": "npm run build && export AWS_PROFILE=personal && terraform -chdir=terraform/wesley init -upgrade && terraform -chdir=terraform/wesley apply -auto-approve"
+  },
+  "dependencies": {
+    "@lightningkite/lightning-server-simplified": "^1.2.1",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.5"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.7",
+    "vitest": "^3.2.7"
+  }
+}
