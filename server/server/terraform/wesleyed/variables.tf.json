@@ -1,0 +1,7 @@
+{
+    "variable": {
+        "admins": {
+            "type": "list(string)"
+        }
+    }
+}

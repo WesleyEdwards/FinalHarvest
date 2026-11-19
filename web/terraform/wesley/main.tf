@@ -17,8 +17,8 @@ terraform {
 }
 terraform {
   backend "s3" {
-    bucket = "wesleyedwards-terraform"
-    key    = "finalharvest/prod-frontend"
+    bucket = "wesleyed-terraform"
+    key    = "finalharvest/frontend/prod"
     region = "us-west-2"
   }
 }
@@ -39,7 +39,7 @@ module "web" {
   }
   deployment_name  = "prod"
   dist_folder      = "../../dist"
-  domain_name      = "finalharvest.a.wesleyedwards.xyz"
-  domain_name_zone = "a.wesleyedwards.xyz"
+  domain_name      = "finalharvest.wesleyed.com"
+  domain_name_zone = "wesleyed.com"
   react_mode       = true
 }
