@@ -3,7 +3,7 @@ import {useEffect, useMemo, useState} from "react"
 import {type Api, LiveApi, type User} from "./api"
 
 /** Where the server is: the dev server proxies /api to a local one, and a built app talks to the deployed one. */
-const BACKEND_URL: string = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "/api" : "https://api.finalharvest.a.wesleyedwards.xyz")
+const BACKEND_URL: string = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "/api" : "https://api.finalharvest.wesleyed.com")
 
 const SESSION_KEY = "harvest-session"
 
