@@ -36,7 +36,7 @@ object UserAuth : PrincipalType<User, User.ID>, ServerBuilder() {
     override suspend fun fetchByProperty(property: String, value: String): User? = when (property) {
         "email" -> User.info.table().run {
             val email = value.toEmailAddress()
-            findOne(condition { it.email eq email })
+            findOne(Condition { it.email eq email })
                 ?: insertOne(User(email = email, name = email.raw.substringBefore('@')))
         }
 
@@ -50,7 +50,7 @@ object UserAuth : PrincipalType<User, User.ID>, ServerBuilder() {
         override val serializer: KSerializer<UserRole> = kotlinx.serialization.serializer()
         override val expireAfter: Duration = 5.minutes
 
-        context(_: ServerRuntime)
+        context(server: ServerRuntime)
         override suspend fun calculate(input: Authentication<User>): UserRole = input.fetch().role
 
         context(_: ServerRuntime)

@@ -12,7 +12,9 @@ import com.lightningkite.lightningserver.http.post
 import com.lightningkite.lightningserver.runtime.ServerRuntime
 import com.lightningkite.lightningserver.typed.ApiHttpHandler
 import com.lightningkite.lightningserver.typed.auth
+import com.lightningkite.lightningserver.typed.registerTable
 import com.lightningkite.services.database.*
+import com.lightningkite.services.database.optics.Lens
 import com.wesleyedwards.harvest.*
 import kotlinx.coroutines.flow.toList
 import kotlin.uuid.Uuid
@@ -24,11 +26,8 @@ import kotlin.uuid.Uuid
 object GameEndpoints : ServerBuilder() {
     private val playerCounts = 1..6
 
-    context(_: ServerRuntime)
-    private fun games() = Server.database().table<Game>()
-
-    context(_: ServerRuntime)
-    private fun scores() = Server.database().table<Score>()
+    private val games = Server.database.registerTable<Game>("Game")
+    private val scores = Server.database.registerTable<Score>("Score")
 
     context(_: ServerRuntime)
     private suspend fun ownedGame(id: Game.ID, user: User.ID): Game {
@@ -54,7 +53,7 @@ object GameEndpoints : ServerBuilder() {
         auth = UserAuth.require(),
         implementation = { input: CreateGame ->
             if (input.playerCount !in playerCounts) throw BadRequestException("A game has 1 to 6 players.")
-            games().insertOne(Game(owner = auth.id, playerCount = input.playerCount))!!
+            games().insertOne(Game(owner = auth.id, playerCount = input.playerCount))
         }
     )
 
@@ -68,7 +67,7 @@ object GameEndpoints : ServerBuilder() {
             val id = Uuid.parseOrNull(input.game)?.let { Game.ID(it) } ?: throw missing
             val game = games().get(id) ?: throw missing
             val isOwner = authOrNull?.id == game.owner
-            val all = scores().find(condition { it.game eq id }, orderBy = listOf(SortPart(path<Score>().createdAt))).toList()
+            val all = scores().find(Condition { it.game eq id }, orderBy = listOf(SortPart(Lens<Score>().createdAt))).toList()
             val complete = all.size >= game.playerCount
             GameView(
                 game = game,
@@ -90,12 +89,12 @@ object GameEndpoints : ServerBuilder() {
             checkScore(input.name, input.avatar, input.sheet)
             val game = games().get(input.game) ?: throw NotFoundException("There's no game at this link.")
             val full = BadRequestException("All ${game.playerCount} scores are already in.")
-            if (scores().count(condition { it.game eq game._id }) >= game.playerCount) throw full
+            if (scores().count(Condition { it.game eq game._id }) >= game.playerCount) throw full
             val score = scores().insertOne(
                 Score(game = game._id, name = input.name.trim(), avatar = input.avatar, sheet = input.sheet, editKey = Uuid.random().toString())
-            )!!
+            )
             // Claude: two players can submit the last slot at once; the later one backs out.
-            val earlier = scores().count(condition { (it.game eq game._id) and (it.createdAt lte score.createdAt) })
+            val earlier = scores().count(Condition { (it.game eq game._id) and (it.createdAt lte score.createdAt) })
             if (earlier > game.playerCount) {
                 scores().deleteOneById(score._id)
                 throw full
@@ -113,7 +112,7 @@ object GameEndpoints : ServerBuilder() {
             val score = scores().get(input.score) ?: throw NotFoundException("That score was removed.")
             val game = games().get(score.game) ?: throw NotFoundException("That game was deleted.")
             if (authOrNull?.id != game.owner && input.editKey != score.editKey) throw ForbiddenException("You can only edit scores you entered.")
-            scores().updateOneById(score._id, modification {
+            scores().updateOneById(score._id, Modification {
                 it.name assign input.name.trim()
                 it.avatar assign input.avatar
                 it.sheet assign input.sheet
@@ -141,9 +140,9 @@ object GameEndpoints : ServerBuilder() {
         implementation = { input: SetPlayerCount ->
             val game = ownedGame(input.game, auth.id)
             if (input.playerCount !in playerCounts) throw BadRequestException("A game has 1 to 6 players.")
-            val entered = scores().count(condition { it.game eq game._id })
+            val entered = scores().count(Condition { it.game eq game._id })
             if (input.playerCount < entered) throw BadRequestException("$entered scores are already in. Remove one first.")
-            games().updateOneById(game._id, modification { it.playerCount assign input.playerCount })
+            games().updateOneById(game._id, Modification { it.playerCount assign input.playerCount })
             Unit
         }
     )
@@ -154,7 +153,7 @@ object GameEndpoints : ServerBuilder() {
         auth = UserAuth.require(),
         implementation = { id: Game.ID ->
             ownedGame(id, auth.id)
-            scores().deleteManyIgnoringOld(condition { it.game eq id })
+            scores().deleteManyIgnoringOld(Condition { it.game eq id })
             games().deleteOneById(id)
             Unit
         }
@@ -166,11 +165,11 @@ object GameEndpoints : ServerBuilder() {
         auth = UserAuth.require(),
         implementation = { _: Unit ->
             val mine = games().find(
-                condition { it.owner eq auth.id },
-                orderBy = listOf(SortPart(path<Game>().createdAt, ascending = false)),
+                Condition { it.owner eq auth.id },
+                orderBy = listOf(SortPart(Lens<Game>().createdAt, ascending = false)),
             ).toList()
             val ids = mine.map { it._id }.toSet()
-            val byGame = scores().find(condition { it.game inside ids }, orderBy = listOf(SortPart(path<Score>().createdAt)))
+            val byGame = scores().find(Condition { it.game inside ids }, orderBy = listOf(SortPart(Lens<Score>().createdAt)))
                 .toList().groupBy { it.game }
             mine.map { game ->
                 GameSummary(game, byGame[game._id].orEmpty().map { PlayerView(it._id, it.name, it.avatar, it.sheet, canEdit = true) })
@@ -180,8 +179,8 @@ object GameEndpoints : ServerBuilder() {
 
     context(_: ServerRuntime)
     suspend fun deleteGamesOf(user: User.ID) {
-        val ids = games().find(condition { it.owner eq user }).toList().map { it._id }.toSet()
-        scores().deleteManyIgnoringOld(condition { it.game inside ids })
-        games().deleteManyIgnoringOld(condition { it.owner eq user })
+        val ids = games().find(Condition { it.owner eq user }).toList().map { it._id }.toSet()
+        scores().deleteManyIgnoringOld(Condition { it.game inside ids })
+        games().deleteManyIgnoringOld(Condition { it.owner eq user })
     }
 }

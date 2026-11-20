@@ -6,6 +6,7 @@ import com.lightningkite.lightningserver.NotFoundException
 import com.lightningkite.lightningserver.auth.Authentication
 import com.lightningkite.lightningserver.auth.testAuth
 import com.lightningkite.lightningserver.runtime.test.TestRunner
+import com.lightningkite.lightningserver.runtime.test.execute
 import com.lightningkite.lightningserver.runtime.test.testBlocking
 import com.lightningkite.lightningserver.settings.set
 import com.lightningkite.lightningserver.typed.test
@@ -29,7 +30,7 @@ class GameEndpointsTest {
 
     context(_: TestRunner<*>)
     private suspend fun signUp(email: String = "host@test.com"): Authentication<User> =
-        UserAuth.testAuth(User.info.table().insertOne(User(email = email.toEmailAddress(), name = "Host"))!!)
+        UserAuth.testAuth(execute { User.info.table().insertOne(User(email = email.toEmailAddress(), name = "Host")) })
 
     private val sheet = ScoreSheet(fields = 3, sheep = 4, rooms = 3, house = HouseType.Clay, familyMembers = 4)
 

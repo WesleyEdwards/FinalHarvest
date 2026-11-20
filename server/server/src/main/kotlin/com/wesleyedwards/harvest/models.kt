@@ -1,7 +1,7 @@
 package com.wesleyedwards.harvest
 
 import com.lightningkite.services.data.EmailAddress
-import com.lightningkite.services.data.GenerateDataClassPaths
+import com.lightningkite.services.data.Queryable
 import com.lightningkite.services.data.Index
 import com.lightningkite.services.database.HasId
 import com.lightningkite.services.database.TypedId
@@ -13,8 +13,7 @@ import kotlin.uuid.Uuid
 @Serializable
 enum class UserRole { User, Admin, Root }
 
-@Serializable
-@GenerateDataClassPaths
+@Queryable
 data class User(
     override val _id: ID = ID(),
     val email: EmailAddress,
@@ -36,8 +35,7 @@ data class User(
  * One finished game of Agricola. Its [owner] made it and shares its link; anyone with the link can add a score until
  * [playerCount] scores are in, and then everyone sees the results.
  */
-@Serializable
-@GenerateDataClassPaths
+@Queryable
 data class Game(
     override val _id: ID = ID(),
     @Index val owner: User.ID,
@@ -79,8 +77,7 @@ data class ScoreSheet(
  * One player's score in a [game]. [editKey] lets whoever entered it change it later; only they and the game's owner
  * ever see it.
  */
-@Serializable
-@GenerateDataClassPaths
+@Queryable
 data class Score(
     override val _id: ID = ID(),
     @Index val game: Game.ID,

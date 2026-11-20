@@ -15,9 +15,11 @@ import com.wesleyedwards.harvest.*
 
 object UserEndpoints : ServerBuilder() {
     private val info: ModelInfo<User, User, User.ID> = Server.database.modelInfo(
+        // Claude: the old default; renaming it would orphan the deployed users.
+        tableName = "User",
         auth = UserAuth.require(),
         permissions = {
-            val self = condition<User> { it._id eq auth.id }
+            val self = Condition<User> { it._id eq auth.id }
             ModelPermissions(
                 create = Condition.Never,
                 read = self,
@@ -40,7 +42,7 @@ object UserEndpoints : ServerBuilder() {
         implementation = { input: UpdateProfile ->
             checkName(input.name)
             checkAvatar(input.avatar)
-            info.table().updateOneById(auth.id, modification {
+            info.table().updateOneById(auth.id, Modification {
                 it.name assign input.name.trim()
                 it.avatar assign input.avatar
             })

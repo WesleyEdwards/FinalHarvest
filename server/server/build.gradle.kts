@@ -30,18 +30,18 @@ dependencies {
     implementation(enforcedPlatform("io.netty:netty-bom:4.1.100.Final"))
 
     api(libs.kotliner.cli)
-    api(libs.comLightningKite.services.database)
-    api(libs.comLightningKite.services.database.jsonfile)
-    api(libs.comLightningKite.services.database.mongodb)
-    api(libs.comLightningKite.lightningServer.core)
-    api(libs.comLightningKite.lightningServer.typed)
-    api(libs.comLightningKite.lightningServer.sessions)
-    api(libs.comLightningKite.lightningServer.sessions.email)
-    implementation(libs.comLightningKite.services.email.javasmtp)
-    implementation(libs.comLightningKite.lightningServer.engine.netty)
-    implementation(libs.comLightningKite.lightningServer.engine.aws)
+    api(sa.database)
+    api(sa.database.jsonfile)
+    api(sa.database.mongodb)
+    api(ls.core)
+    api(ls.typed)
+    api(ls.sessions)
+    api(ls.sessions.email)
+    implementation(sa.email.javasmtp)
+    implementation(ls.engine.netty)
+    implementation(ls.engine.aws.serverless)
 
-    ksp(libs.comLightningKite.services.database.processor)
+    ksp(sa.database.processor)
 
     testImplementation(kotlin("test"))
 }
@@ -53,7 +53,6 @@ kotlin {
     compilerOptions {
         optIn.add("kotlin.time.ExperimentalTime")
         optIn.add("kotlin.uuid.ExperimentalUuidApi")
-        freeCompilerArgs.add("-Xcontext-parameters")
     }
 }
 
