@@ -5,9 +5,9 @@ import com.lightningkite.lightningserver.definition.loggingSettings
 import com.lightningkite.lightningserver.definition.secretBasis
 import com.lightningkite.lightningserver.definition.telemetrySettings
 import com.lightningkite.lightningserver.engine.awsserverless.AwsAdapter
-import com.lightningkite.lightningserver.terraform.EncryptedFileSecretSource
 import com.lightningkite.lightningserver.terraform.PasswordFetcher
 import com.lightningkite.lightningserver.terraform.SecretSource
+import com.lightningkite.lightningserver.terraform.S3EncryptedSecretSource
 import com.lightningkite.lightningserver.terraform.awsserverless.TerraformAwsServerlessDomainBuilder
 import com.lightningkite.lightningserver.terraform.generated
 import com.lightningkite.services.LoggingSettings
@@ -56,9 +56,11 @@ object WesleyEdProdDeployment : TerraformAwsServerlessDomainBuilder<Server>(Serv
     override val debug = false
     override val emergencyContact = "wesleyutahedwards@gmail.com".toEmailAddress()
 
-    override val secretsSource: SecretSource = EncryptedFileSecretSource(
-        file = File("./wesley-aws-settings"),
-        name = "Settings",
+    override val secretsSource: SecretSource = S3EncryptedSecretSource(
+        profile = "personal",
+        bucket = "wesleyed-terraform",
+        key = "finalharvest/server/prod-secrets",
+        region = Region.US_WEST_2,
         passwordFetcher = object : PasswordFetcher() {
             override fun read(prompt: String, verify: (String) -> Unit): String {
                 val properties = Properties()
@@ -72,7 +74,7 @@ object WesleyEdProdDeployment : TerraformAwsServerlessDomainBuilder<Server>(Serv
                 }
                 return password
             }
-        }
+        },
     )
 
     override val applicationVpc: AwsVpc = AwsVpc.None
@@ -167,7 +169,6 @@ object WesleyEdProdDeployment : TerraformAwsServerlessDomainBuilder<Server>(Serv
         )
     }
 
-    /** Edits the deployment's settings (credentials, admins) in its encrypted settings file. */
     object EditSettings {
         @JvmStatic
         fun main(vararg args: String) = editVars()

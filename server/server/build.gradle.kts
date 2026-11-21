@@ -26,6 +26,7 @@ dependencies {
     // AWS SDK's Apache HTTP client uses this at runtime, but its transitive
     // dependency is not present in the resolved classpath.
     implementation("commons-logging:commons-logging:1.3.5")
+    implementation(libs.aws.signin)
     // For some reason, libraries are pulling in different versions of netty
     implementation(enforcedPlatform("io.netty:netty-bom:4.1.100.Final"))
 
@@ -40,6 +41,7 @@ dependencies {
     implementation(sa.email.javasmtp)
     implementation(ls.engine.netty)
     implementation(ls.engine.aws.serverless)
+    implementation(ls.secret.source.aws)
 
     ksp(sa.database.processor)
 
@@ -71,14 +73,14 @@ tasks.getByName<Zip>("distZip"){
 /** `-Psettings=settings.sandbox.json` picks another settings file than settings.json. */
 fun settingsArgs(): List<String> = (findProperty("settings") as String?)?.let { listOf("--settings", it) } ?: emptyList()
 
-tasks.create("generateSdk", JavaExec::class.java) {
+tasks.register<JavaExec>("generateSdk") {
     group = "deploy"
     classpath(sourceSets.main.get().runtimeClasspath)
     mainClass.set("com.wesleyedwards.harvest.MainKt")
     args(settingsArgs() + "sdk")
     workingDir(project.rootDir)
 }
-tasks.create("serve", JavaExec::class.java) {
+tasks.register<JavaExec>("serve") {
     group = "application"
     classpath(sourceSets.main.get().runtimeClasspath)
     mainClass.set("com.wesleyedwards.harvest.MainKt")
@@ -88,7 +90,7 @@ tasks.create("serve", JavaExec::class.java) {
 
 tasks.register<Sync>("lambda") {
     group = "deploy"
-    this.destinationDir = project.buildDir.resolve("dist/lambda")
+    into(layout.buildDirectory.dir("dist/lambda"))
     val jarTask = tasks.getByName("jar")
     dependsOn(jarTask)
     val output = jarTask.outputs.files.find { it.extension == "jar" }!!

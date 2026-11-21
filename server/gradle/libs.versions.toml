@@ -2,9 +2,11 @@
 kotlin = "2.4.21"
 kotlinerCli = "1.0.5"
 ksp = "2.3.13"
+aws = "2.55.5"
 
 [libraries]
 kotliner-cli = { module = "com.lightningkite:kotliner-cli", version = { ref = "kotlinerCli" } }
+aws-signin = { module = "software.amazon.awssdk:signin", version = { ref = "aws" } }
 
 [plugins]
 kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version = { ref = "kotlin" } }
