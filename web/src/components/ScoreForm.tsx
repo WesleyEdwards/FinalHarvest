@@ -1,9 +1,10 @@
 import {useState} from "react"
-import type {HouseType, ScoreSheet} from "../api"
+import type {ScoreSheet} from "../api"
 import {errorMessage} from "../client"
-import {categories, type Category, totalScore, warnings} from "../scoring"
+import {categories, type Category, signed, totalScore, warnings} from "../scoring"
 import {AvatarPicker} from "./Avatar"
 import {CategoryIcon} from "./CategoryIcon"
+import {CountPopup} from "./CountPopup"
 
 /** The score pad: one row per category, showing its points as the player counts. */
 export function ScoreForm(props: {
@@ -21,6 +22,7 @@ export function ScoreForm(props: {
   const [sheet, setSheet] = useState(props.initialSheet)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [open, setOpen] = useState<Category | null>(null)
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true)
@@ -52,10 +54,29 @@ export function ScoreForm(props: {
       </div>
 
       <ul className="pad">
-        {categories.map((category) => (
-          <CategoryRow key={category.key} category={category} sheet={sheet} setSheet={setSheet} warning={warnings(sheet)[category.key]} />
-        ))}
+        {categories.map((category) => {
+          const points = category.points(sheet)
+          const warning = warnings(sheet)[category.key]
+          return (
+            <li key={category.key}>
+              <button type="button" className="pad-row" onClick={() => setOpen(category)}>
+                <CategoryIcon category={category.key} house={sheet.house} />
+                <span className="pad-label">
+                  <span>{category.label}</span>
+                  {category.hint && <span className="muted small">{category.hint}</span>}
+                </span>
+                <span className={`cell ${warning ? "warn" : ""}`}>
+                  <span className="cell-count">{sheet[category.key]}</span>
+                  {category.key === "rooms" && <span className="cell-note">{sheet.house.toLowerCase()}</span>}
+                </span>
+                <span className={`points ${points < 0 ? "negative" : points > 0 ? "positive" : ""}`}>{signed(points)}</span>
+              </button>
+              {warning && <p className="pad-warning">{warning}</p>}
+            </li>
+          )
+        })}
       </ul>
+      {open && <CountPopup who={name.trim()} category={open} sheet={sheet} setSheet={setSheet} onClose={() => setOpen(null)} />}
 
       <div className="form-footer">
         <div className="total">
@@ -79,62 +100,5 @@ export function ScoreForm(props: {
         )}
       </div>
     </form>
-  )
-}
-
-function CategoryRow(props: {category: Category; sheet: ScoreSheet; setSheet: (s: ScoreSheet) => void; warning?: string}) {
-  const {category, sheet, setSheet, warning} = props
-  const value = sheet[category.key]
-  // Claude: the same limits the server checks.
-  const [min, max] = category.allowNegative ? [-99, 999] : [0, 99]
-  const set = (n: number) => setSheet({...sheet, [category.key]: Math.max(min, Math.min(max, n))})
-  // Claude: what's typed, while it's being typed, so "-" can stand on its way to "-5".
-  const [typed, setTyped] = useState<string | null>(null)
-  const points = category.points(sheet)
-  return (
-    <li className="pad-row">
-      <CategoryIcon category={category.key} house={sheet.house} />
-      <div className="pad-label">
-        <span>{category.label}</span>
-        {category.hint && <span className="muted small">{category.hint}</span>}
-      </div>
-      <div className="stepper">
-        <button type="button" aria-label={`Fewer ${category.label}`} onClick={() => set(value - 1)} disabled={value <= min}>
-          −
-        </button>
-        <input
-          aria-label={category.label}
-          inputMode={category.allowNegative ? "text" : "numeric"}
-          value={typed ?? String(value)}
-          onFocus={(e) => e.target.select()}
-          onChange={(e) => {
-            const text = e.target.value.trim()
-            if (!/^-?\d*$/.test(text) || (text.startsWith("-") && !category.allowNegative)) return
-            setTyped(text)
-            set(Number.parseInt(text, 10) || 0)
-          }}
-          onBlur={() => setTyped(null)}
-        />
-        <button type="button" aria-label={`More ${category.label}`} onClick={() => set(value + 1)} disabled={value >= max}>
-          +
-        </button>
-      </div>
-      <span className={`points ${points < 0 ? "negative" : ""}`}>{points > 0 ? `+${points}` : points}</span>
-      {warning && <p className="pad-warning">{warning}</p>}
-      {category.key === "rooms" && <HousePicker house={sheet.house} setHouse={(house) => setSheet({...sheet, house})} />}
-    </li>
-  )
-}
-
-function HousePicker({house, setHouse}: {house: HouseType; setHouse: (h: HouseType) => void}) {
-  const houses: HouseType[] = ["Wood", "Clay", "Stone"]
-  return (
-    <div className="segmented small" role="radiogroup" aria-label="House">
-      {houses.map((h) => (
-        <button key={h} type="button" role="radio" aria-checked={h === house} className={h === house ? "on" : ""} onClick={() => setHouse(h)}>
-          {h}
-        </button>
-      ))}
-    </div>
   )
 }

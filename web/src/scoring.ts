@@ -39,17 +39,24 @@ export interface Category {
   points: (sheet: ScoreSheet) => number
   /** Points can be negative (cards that cost points). */
   allowNegative?: boolean
+  /** The count past which more scores nothing extra, when there is one. */
+  topBand?: number
+}
+
+/** Returns a category scored by [banded], whose top band is the count that earns 4 points. */
+function bandedCategory(key: CountKey, label: string, hint: string, starts: [number, number, number, number]): Category {
+  return {key, label, hint, points: (s) => banded(s[key], starts), topBand: starts[3]}
 }
 
 /** Agricola's end-of-game scoring, in score-pad order. */
 export const categories: Category[] = [
-  {key: "fields", label: "Fields", hint: "Plowed tiles", points: (s) => banded(s.fields, [2, 3, 4, 5])},
-  {key: "pastures", label: "Pastures", hint: "Fenced areas", points: (s) => banded(s.pastures, [1, 2, 3, 4])},
-  {key: "grain", label: "Grain", hint: "Incl. planted", points: (s) => banded(s.grain, [1, 4, 6, 8])},
-  {key: "vegetables", label: "Vegetables", hint: "Incl. planted", points: (s) => banded(s.vegetables, [1, 2, 3, 4])},
-  {key: "sheep", label: "Sheep", hint: "", points: (s) => banded(s.sheep, [1, 4, 6, 8])},
-  {key: "boar", label: "Wild boar", hint: "", points: (s) => banded(s.boar, [1, 3, 5, 7])},
-  {key: "cattle", label: "Cattle", hint: "", points: (s) => banded(s.cattle, [1, 2, 4, 6])},
+  bandedCategory("fields", "Fields", "Plowed tiles", [2, 3, 4, 5]),
+  bandedCategory("pastures", "Pastures", "Fenced areas", [1, 2, 3, 4]),
+  bandedCategory("grain", "Grain", "Incl. planted", [1, 4, 6, 8]),
+  bandedCategory("vegetables", "Vegetables", "Incl. planted", [1, 2, 3, 4]),
+  bandedCategory("sheep", "Sheep", "", [1, 4, 6, 8]),
+  bandedCategory("boar", "Wild boar", "", [1, 3, 5, 7]),
+  bandedCategory("cattle", "Cattle", "", [1, 2, 4, 6]),
   {key: "unusedSpaces", label: "Unused spaces", hint: "−1 each", points: (s) => -s.unusedSpaces},
   {key: "fencedStables", label: "Fenced stables", hint: "+1 each", points: (s) => s.fencedStables},
   {key: "rooms", label: "Rooms", hint: "Clay +1, stone +2", points: (s) => s.rooms * roomPoints[s.house]},
@@ -58,6 +65,16 @@ export const categories: Category[] = [
   {key: "cardPoints", label: "Card points", hint: "From cards", points: (s) => s.cardPoints, allowNegative: true},
   {key: "bonusPoints", label: "Bonus points", hint: "Other bonuses", points: (s) => s.bonusPoints, allowNegative: true}
 ]
+
+/** Returns the lowest and highest count [category] accepts, the same limits the server checks. */
+export function countLimits(category: Category): [number, number] {
+  return category.allowNegative ? [-99, 999] : [0, 99]
+}
+
+/** Returns [n] with its sign, as points are written: "+3", "0", "-1". */
+export function signed(n: number): string {
+  return n > 0 ? `+${n}` : String(n)
+}
 
 export function totalScore(sheet: ScoreSheet): number {
   return categories.reduce((sum, c) => sum + c.points(sheet), 0)

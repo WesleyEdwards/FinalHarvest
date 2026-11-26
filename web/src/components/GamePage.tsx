@@ -4,6 +4,7 @@ import {Link, Navigate, useLocation, useNavigate, useParams} from "react-router-
 import type {GameView, PlayerView, Score, ScoreSheet} from "../api"
 import {errorMessage, load, save, type Session} from "../client"
 import {categories, emptySheet, places, totalScore} from "../scoring"
+import {AllScoresForm} from "./AllScoresForm"
 import {Avatar} from "./Avatar"
 import {CategoryIcon} from "./CategoryIcon"
 import {ScoreForm} from "./ScoreForm"
@@ -20,7 +21,7 @@ export function GamePage({session}: {session: Session}) {
   const gamePath = `/g/${gameId}`
   // Claude: the score form has its own address (/new or /edit/<score>), so the phone's back button closes it.
   const rest = params["*"] ?? ""
-  const editing = rest === "new" ? "new" : rest.startsWith("edit/") ? (rest.slice("edit/".length) as Score.ID) : null
+  const editing = rest === "new" || rest === "all" ? rest : rest.startsWith("edit/") ? (rest.slice("edit/".length) as Score.ID) : null
   const openForm = (score: "new" | Score.ID) => navigate(score === "new" ? `${gamePath}/new` : `${gamePath}/edit/${score}`)
   // Claude: going back keeps the history tidy; a form opened straight from a link has nothing to go back to.
   const closeForm = () => (location.key === "default" ? navigate(gamePath, {replace: true}) : navigate(-1))
@@ -63,21 +64,27 @@ export function GamePage({session}: {session: Session}) {
 
   const {game, players, complete, isOwner} = view
   const enteredHere = players.filter((p) => keys[p.score]).length
+  const missing = game.playerCount - players.length
   const link = `${window.location.origin}/g/${game._id}`
 
   // Claude: the first score entered on a phone is its owner's own.
   const firstHere = enteredHere === 0
 
   const add = async (name: string, avatar: string, sheet: ScoreSheet) => {
-    const added = await api.game.addScore({game: game._id, name, avatar, sheet})
-    const next = {...keys, [added.score]: added.editKey}
-    save(keysKey, next)
+    await addOne(name, avatar, sheet)
     if (firstHere && !user) {
       save(GUEST_NAME_KEY, name)
       save(GUEST_AVATAR_KEY, avatar)
     }
-    setKeys(next)
     closeForm()
+  }
+
+  // Claude: merges into the stored keys rather than [keys], which is stale when several scores go in one after another.
+  const addOne = async (name: string, avatar: string, sheet: ScoreSheet) => {
+    const added = await api.game.addScore({game: game._id, name, avatar, sheet})
+    const next = {...load<Record<string, string>>(keysKey, {}), [added.score]: added.editKey}
+    save(keysKey, next)
+    setKeys(next)
   }
 
   const edit = async (score: Score.ID, name: string, avatar: string, sheet: ScoreSheet) => {
@@ -112,6 +119,20 @@ export function GamePage({session}: {session: Session}) {
           initialSheet={emptySheet}
           submitLabel="Submit score"
           onSubmit={add}
+          onCancel={closeForm}
+        />
+      </main>
+    )
+  }
+  if (editing === "all") {
+    return (
+      <main className="page">
+        {backToGame}
+        <AllScoresForm
+          playerCount={missing}
+          firstName={firstHere ? (user?.name ?? load(GUEST_NAME_KEY, "")) : ""}
+          onSubmitOne={(name, sheet) => addOne(name, "", sheet)}
+          onDone={closeForm}
           onCancel={closeForm}
         />
       </main>
@@ -219,6 +240,11 @@ export function GamePage({session}: {session: Session}) {
                 </button>
                 <p className="muted small">For a player who doesn't have their phone.</p>
               </>
+            )}
+            {missing >= 2 && (
+              <button className="button" onClick={() => navigate(`${gamePath}/all`)}>
+                Enter all {missing} scores on this phone
+              </button>
             )}
           </section>
         </>
